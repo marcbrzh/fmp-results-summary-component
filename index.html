@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Results summary</title>
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="./assets/images/favicon-32x32.png"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <main class="container" id="main-content" tabindex="-1">
+      <section class="card score" aria-labelledby="your-result-heading">
+        <h2 id="your-result-heading">Your Result</h2>
+        <div class="score-circle" aria-hidden="true">
+          <div class="score-content">
+            <div class="score-value" id="average-score" aria-live="polite">
+              76
+            </div>
+            <span class="score-text">of 100</span>
+          </div>
+        </div>
+        <h1>Great</h1>
+        <p>
+          You scored higher than 65% of the people who have taken these tests.
+        </p>
+      </section>
+
+      <section class="card summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Summary</h2>
+        <div id="summary-container" role="list"></div>
+        <button type="button" aria-label="Continue to next step">
+          Continue
+        </button>
+      </section>
+    </main>
+
+    <script>
+      // Fetch and render summary items
+      fetch("./data.json")
+        .then((response) => response.json())
+        .then((data) => {
+          const summaryContainer = document.getElementById("summary-container");
+          let total = 0;
+          data.forEach((item, idx) => {
+            total += item.score;
+            const summaryItem = document.createElement("div");
+            summaryItem.classList.add("summary-item");
+            summaryItem.setAttribute("tabindex", "0");
+            summaryItem.setAttribute("role", "listitem");
+            summaryItem.innerHTML = `
+            <div style="display: flex; align-items: center;">
+              <img src="${item.icon}" alt="" class="summary-icon" aria-hidden="true" />
+              <span id="cat-${idx}">${item.category}</span>
+            </div>
+            <span>
+              <span class="score-number" aria-labelledby="cat-${idx}">${item.score}</span>
+              <span class="score-divider"> / </span>
+              <span class="score-total">100</span>
+            </span>
+          `;
+            summaryContainer.appendChild(summaryItem);
+          });
+
+          // Calculate and update average score
+          const avg = Math.round(total / data.length);
+          document.getElementById("average-score").textContent = avg;
+        })
+        .catch((error) => {
+          const summaryContainer = document.getElementById("summary-container");
+          summaryContainer.innerHTML = `<div role="alert" style="color: var(--light-red); font-weight:700;">Error loading data. Please try again.</div>`;
+          document.getElementById("average-score").textContent = "--";
+        });
+
+      // Keyboard navigation for summary items
+      document.addEventListener("DOMContentLoaded", () => {
+        const summaryContainer = document.getElementById("summary-container");
+        summaryContainer.addEventListener("keydown", (e) => {
+          const items = Array.from(
+            summaryContainer.querySelectorAll(".summary-item")
+          );
+          const idx = items.indexOf(document.activeElement);
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (idx < items.length - 1) items[idx + 1].focus();
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (idx > 0) items[idx - 1].focus();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
